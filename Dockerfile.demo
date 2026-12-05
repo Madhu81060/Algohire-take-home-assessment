@@ -1,0 +1,29 @@
+# Single-container public demo deployment image (Render.com / Railway / Fly.io)
+# Runs all 7 microservices, broker, 5 workers, simulators, auto-seeds demo data,
+# and serves the React + Vite frontend + /api/* gateway on $PORT.
+FROM node:24-slim
+
+WORKDIR /app
+
+# Install backend dependencies & compile TypeScript
+COPY package.json package-lock.json tsconfig.backend.json ./
+RUN npm ci
+COPY packages ./packages
+COPY services ./services
+COPY workers ./workers
+COPY scripts ./scripts
+COPY prisma ./prisma
+RUN npm run build:backend
+
+# Install & build React + Vite frontend with same-origin API URL ("")
+COPY frontend/package.json frontend/package-lock.json ./frontend/
+RUN npm --prefix frontend ci
+COPY frontend ./frontend
+ENV VITE_API_URL=""
+RUN npm --prefix frontend run build
+
+# Entrypoint script starts all services + seeds demo data once gateway is healthy
+RUN printf '#!/bin/sh\nset -e\nexport SERVE_FRONTEND_DIST=true\nexport STORAGE_DRIVER=local\nexport BROKER_DRIVER=local\nexport OBJECT_STORE_DRIVER=local\nexport PORT=${PORT:-4000}\nexport API_URL="http://127.0.0.1:${PORT}"\nexport PUBLIC_BASE_URL=${RENDER_EXTERNAL_URL:-"http://localhost:${PORT}"}\nnode dist/scripts/start-local.js &\nSUP_PID=$!\n(sleep 4 && node dist/scripts/seed.js || true) &\nwait $SUP_PID\n' > /app/start-demo.sh && chmod +x /app/start-demo.sh
+
+EXPOSE 4000
+CMD ["/app/start-demo.sh"]

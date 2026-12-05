@@ -1,4 +1,5 @@
-export const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:4000';
+export const API_URL =
+  import.meta.env.VITE_API_URL !== undefined ? import.meta.env.VITE_API_URL : 'http://127.0.0.1:4000';
 
 export interface DemoUser {
   key: string;

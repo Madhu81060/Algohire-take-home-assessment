@@ -112,11 +112,12 @@ async function main() {
   }
 
   // Wait for gateway & core services
-  const ok = await waitForHealth('http://127.0.0.1:4000/api/health', 25000);
+  const gwPort = process.env.PORT || process.env.GATEWAY_PORT || '4000';
+  const ok = await waitForHealth(`http://127.0.0.1:${gwPort}/api/health`, 25000);
   if (!ok) {
     console.error('[supervisor] API Gateway did not come up in time.');
   } else {
-    console.log('[supervisor] All ParikshaHub services are UP at http://127.0.0.1:4000');
+    console.log(`[supervisor] All ParikshaHub services are UP at http://127.0.0.1:${gwPort}`);
   }
 
   // Expose supervisor control API on port 4098 for live fault injection (kill worker / stop scoring-service)

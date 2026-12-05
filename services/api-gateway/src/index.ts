@@ -1,5 +1,7 @@
 import express from 'express';
 import cors from 'cors';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   correlationMiddleware,
   getVirtualNow,
@@ -9,7 +11,7 @@ import {
   getQueueStats,
 } from '../../../packages/shared/src';
 
-const PORT = Number(process.env.GATEWAY_PORT || 4000);
+const PORT = Number(process.env.PORT || process.env.GATEWAY_PORT || 4000);
 const LOCAL_BROKER_URL = process.env.LOCAL_BROKER_URL || 'http://127.0.0.1:4099';
 
 const TARGETS = {
@@ -192,6 +194,17 @@ app.get('/api/invariants/all', async (_req, res) => {
   ]);
   res.json({ payments, allocation, scoring, notifications });
 });
+
+// Optional same-origin static serving of the React + Vite build (used in single-URL cloud demo deploys like Render/Railway)
+if (process.env.SERVE_FRONTEND_DIST === 'true') {
+  const distDir = path.resolve(process.cwd(), 'frontend', 'dist');
+  if (fs.existsSync(distDir)) {
+    app.use(express.static(distDir));
+    app.get(/^\/(?!api\/).*/, (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+}
 
 app.listen(PORT, () => {
   console.log(`[api-gateway] listening on http://127.0.0.1:${PORT}`);
