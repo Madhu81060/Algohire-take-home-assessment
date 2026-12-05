@@ -2,9 +2,8 @@ node_modules/
 dist/
 data/
 .env
-frontend/.next/
+frontend/dist/
 frontend/node_modules/
-frontend/out/
 *.log
 *.db
 *.db-wal

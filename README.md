@@ -10,9 +10,9 @@
 docker compose up --build
 ```
 
-This starts PostgreSQL (with isolated schemas per service), Redis, MinIO (S3-compatible object storage), 7 Express/TypeScript microservices, the API Gateway, 3 independently scalable worker pools (2 replicas each), all 5 fault-injectable simulators, automatic demo seeding, and the Next.js frontend.
+This starts PostgreSQL (with isolated schemas per service), Redis, MinIO (S3-compatible object storage), 7 Express/TypeScript microservices, the API Gateway, 3 independently scalable worker pools (2 replicas each), all 5 fault-injectable simulators, automatic demo seeding, and the React + Vite frontend.
 
-- **Web Portal (White & Blue Next.js UI):** `http://localhost:3000`
+- **Web Portal (White & Blue React + Vite UI):** `http://localhost:3000`
 - **Public QR Verifier:** `http://localhost:3000/verify`
 - **API Gateway:** `http://localhost:4000/api/health`
 - **MinIO Console:** `http://localhost:9001` (`minioadmin` / `minioadmin`)
@@ -79,7 +79,7 @@ npm run load-test
 
 ## Demo Logins (All 6 Roles)
 
-The Next.js portal includes a one-click **Demo Role Login** bar at the top, or you can authenticate via `POST /api/auth/login` with `{ "demoKey": "<key>" }`:
+The React + Vite portal includes a one-click **Demo Role Login** bar at the top, or you can authenticate via `POST /api/auth/login` with `{ "demoKey": "<key>" }`:
 
 | Role | Demo Key | Email | Password | Capabilities |
 |---|---|---|---|---|
@@ -97,7 +97,7 @@ The Next.js portal includes a one-click **Demo Role Login** bar at the top, or y
 
 | Document | Path | Contents |
 |---|---|---|
-| **Solution Document** | [`docs/solution.md`](docs/solution.md) | Derived requirements, stakeholder conflicts resolved, Mermaid architecture diagram, service/worker boundaries, ADRs (including Next.js & broker choice), 18-scenario status matrix, known limitations, AI usage & verification |
+| **Solution Document** | [`docs/solution.md`](docs/solution.md) | Derived requirements, stakeholder conflicts resolved, Mermaid architecture diagram, service/worker boundaries, ADRs (including broker & stack choices), 18-scenario status matrix, known limitations, AI usage & verification |
 | **OpenAPI Specification** | [`docs/openapi.yaml`](docs/openapi.yaml) | OpenAPI 3.1 contract for all public, candidate, admin, hub, and department endpoints |
 | **Event & Queue Catalogue** | [`docs/events.md`](docs/events.md) | Every event shape, v1/v2 schema evolution, producers, consumers, priority queues, retry/DLQ rules, and department HMAC-SHA256 verification guide |
 | **Operations Document** | [`docs/operations.md`](docs/operations.md) | Deployment topology, 9L admit card & 20L/hr result-day capacity math, measured load-test numbers, bottlenecks, queue drain analysis, monitoring/alerts, and monthly cost estimate |
@@ -106,5 +106,5 @@ The Next.js portal includes a one-click **Demo Role Login** bar at the top, or y
 
 ## Live Deployment & Walkthrough Video
 
-- **Live URL:** _Deploy via Railway / Render / Fly.io using `docker-compose.yml` or split Next.js (Vercel) + Backend services, then paste public URL here before submission._
+- **Live URL:** _Deploy via Railway / Render / Fly.io using `docker-compose.yml` or split React+Vite static bundle (Cloudflare Pages / Vercel) + Backend services, then paste public URL here before submission._
 - **Walkthrough Video (≤3 min):** _Record architecture + candidate flow + live worker kill (Scenario 4 or 11) and paste Google Drive / Loom view link here._

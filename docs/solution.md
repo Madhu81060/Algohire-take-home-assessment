@@ -32,7 +32,7 @@ The brief deliberately supplies stakeholder statements, scale numbers, and 10 st
 
 ```mermaid
 flowchart LR
-  UI["Next.js Web Portal\n(White & Blue UI)"] --> GW["API Gateway :4000\n(Correlation ID, Virtual Clock, Proxy)"]
+  UI["React + Vite Web Portal\n(White & Blue UI)"] --> GW["API Gateway :4000\n(Correlation ID, Virtual Clock, Proxy)"]
 
   GW --> APP["application-service :4001\n(Apps, Fees, Photo, Outbox)"]
   GW --> ALLOC["allocation-service :4002\n(Centres, Allocation, Attendance)"]
@@ -89,9 +89,9 @@ flowchart LR
 - **Decision:** In PostgreSQL (`prisma/schema.prisma`), each service owns a dedicated PostgreSQL schema (`application_service`, `allocation_service`, etc.); in local mode, each service owns a dedicated SQLite file (`data/dbs/<service>.db`).
 - **Why:** Enforces the "no service reads another's database" rule structurally, making cross-service coupling impossible.
 
-### ADR-04: Next.js (App Router) Frontend over React + Vite
-- **Decision:** Built the frontend using Next.js 15 (React 19 + TypeScript + Tailwind CSS) in a white-and-blue civic recruitment portal theme, per explicit user preference, while keeping the entire backend 100% Node.js + Express + TypeScript as specified.
-- **Why / Trade-off:** Next.js provides file-based routing (`/verify` for instant QR verification alongside the main role workspace), built-in production static/SSR optimization, and zero impact on backend architecture or API contracts. If a reviewer prefers pure Vite, the React components in `frontend/src/components/` are standard client components that port directly with zero backend changes.
+### ADR-04: Strict PDF Tech Stack Adherence (React + Vite SPA + Express/TypeScript + PostgreSQL/Prisma + Redis + MinIO)
+- **Decision:** Keep the entire stack strictly aligned with the assessment brief — React 18 + Vite + TypeScript + Tailwind CSS (White & Blue theme) served as a static SPA with lightweight History API routing for `/` and `/verify` (zero extra routing/state frameworks added), paired with Express + TypeScript microservices, PostgreSQL + Prisma multi-schema migrations, Redis, and MinIO S3.
+- **Why:** Minimizes moving parts and dependencies ("anything you add, we will ask why it is there"). A pure Vite static bundle deploys trivially behind CDN/Nginx for result-day scale with zero Node SSR overhead on the frontend tier.
 
 ### ADR-05: Injectable Distributed Virtual Clock
 - **Decision:** All timestamps for publication gates (`publishAt`) and deadlines read through `getVirtualNow()` backed by Redis / broker clock state, controllable via `POST /api/clock/set` and `POST /api/clock/advance`.
@@ -135,8 +135,8 @@ flowchart LR
 
 ## 7. AI Usage & Verification Discipline
 
-AI assistance was used to accelerate boilerplate generation across microservices, OpenAPI specs, and Next.js components. Every architectural invariant and failure mode was independently verified by:
-- Running `tsc` strict type-checking and Next.js production builds.
+AI assistance was used to accelerate boilerplate generation across microservices, OpenAPI specs, and React + Vite components. Every architectural invariant and failure mode was independently verified by:
+- Running `tsc` strict type-checking and Vite production builds.
 - Executing 160+ randomized property-based action sequences (`tests/invariants.property.test.ts`) to actively try to break Invariants 2, 3, and 4.
 - Executing the seeded live scenario runner (`scripts/scenario-runner.ts`) with real OS-level `SIGKILL` worker crashes, `scoring-service` shutdowns, concurrent payment/refund races, and SHA-256 merit-rebuild comparisons.
 - Running a real multi-stage HTTP load test (`scripts/load-test.ts`) and verifying every number reported in `docs/operations.md`.

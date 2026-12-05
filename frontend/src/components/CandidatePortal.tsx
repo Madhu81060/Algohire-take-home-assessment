@@ -1,7 +1,4 @@
-'use client';
-
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import {
   FileText,
   Download,
@@ -20,9 +17,10 @@ import { API_URL, apiFetch, type AuthSession } from '@/lib/api';
 interface Props {
   session: AuthSession;
   onToast: (msg: string) => void;
+  onVerifyQr: (token: string) => void;
 }
 
-export function CandidatePortal({ session, onToast }: Props) {
+export function CandidatePortal({ session, onToast, onVerifyQr }: Props) {
   const candidateId = session.user.candidateId || 'CAND-2026-00001';
   const [appData, setAppData] = useState<Record<string, unknown> | null>(null);
   const [admitData, setAdmitData] = useState<Record<string, unknown> | null>(null);
@@ -247,12 +245,12 @@ export function CandidatePortal({ session, onToast }: Props) {
                   <Download className="w-4 h-4" /> Download Official PDF
                 </button>
                 {activeCard?.qr_token ? (
-                  <Link
-                    href={`/verify?token=${encodeURIComponent(String(activeCard.qr_token))}`}
+                  <button
+                    onClick={() => onVerifyQr(String(activeCard.qr_token))}
                     className="btn-outline-blue flex items-center gap-1.5 text-sm"
                   >
                     <QrCode className="w-4 h-4" /> Verify Active QR
-                  </Link>
+                  </button>
                 ) : null}
               </div>
 

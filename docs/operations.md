@@ -4,7 +4,7 @@
 
 In production (and via `docker-compose.yml` for containerized evaluation), ParikshaHub runs as stateless horizontally scalable tiers backed by managed stateful stores:
 
-- **Edge / CDN Layer:** CloudFront / Cloudflare CDN in front of the Next.js portal and S3/MinIO pre-signed Admit Card PDF downloads (offloads 99% of static asset and PDF byte bandwidth).
+- **Edge / CDN Layer:** CloudFront / Cloudflare CDN in front of the React + Vite static SPA and S3/MinIO pre-signed Admit Card PDF downloads (offloads 99% of static asset and PDF byte bandwidth).
 - **Gateway & Read-Model Tier (Auto-Scaled):**
   - `api-gateway`: 4–12 stateless Node.js replicas behind an L7 ALB.
   - `results-service`: **Dedicated Read-Model cluster** (6–16 stateless replicas + Redis 7 Cluster cache + PostgreSQL Read Replica). Completely isolated from `scoring-service` so result-day traffic never touches write/scoring infrastructure (Scenario 12).

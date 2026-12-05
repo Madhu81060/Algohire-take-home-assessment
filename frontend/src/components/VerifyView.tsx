@@ -1,14 +1,14 @@
-'use client';
-
-import { useEffect, useState, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { ShieldCheck, ShieldAlert, ArrowLeft, QrCode, Search } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 
-function VerifyContent() {
-  const params = useSearchParams();
-  const [token, setToken] = useState(params.get('token') || '');
+interface VerifyViewProps {
+  initialToken: string;
+  onNavigateHome: () => void;
+}
+
+export function VerifyView({ initialToken, onNavigateHome }: VerifyViewProps) {
+  const [token, setToken] = useState(initialToken);
   const [mode, setMode] = useState<'ADMIT_CARD' | 'SELECTION'>('ADMIT_CARD');
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(false);
@@ -26,12 +26,11 @@ function VerifyContent() {
   };
 
   useEffect(() => {
-    const t = params.get('token');
-    if (t) {
-      setToken(t);
-      void runVerify(t, 'ADMIT_CARD');
+    setToken(initialToken);
+    if (initialToken) {
+      void runVerify(initialToken, 'ADMIT_CARD');
     }
-  }, [params]);
+  }, [initialToken]);
 
   const isValid = Boolean(result?.valid);
 
@@ -48,9 +47,12 @@ function VerifyContent() {
               <p className="text-xs text-blue-100">Saptagiri State Recruitment Board — Instant Credential Check</p>
             </div>
           </div>
-          <Link href="/" className="text-sm bg-white text-[#0F4C81] font-semibold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 hover:bg-blue-50">
+          <button
+            onClick={onNavigateHome}
+            className="text-sm bg-white text-[#0F4C81] font-semibold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 hover:bg-blue-50"
+          >
             <ArrowLeft className="w-4 h-4" /> Portal Home
-          </Link>
+          </button>
         </div>
       </header>
 
@@ -86,7 +88,7 @@ function VerifyContent() {
               placeholder="Paste signed QR token..."
               className="flex-1 rounded-lg border border-blue-200 px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <button onClick={() => runVerify(token, mode)} disabled={loading} className="btn-blue flex items-center gap-1.5">
+            <button onClick={() => void runVerify(token, mode)} disabled={loading} className="btn-blue flex items-center gap-1.5">
               <Search className="w-4 h-4" /> {loading ? 'Checking...' : 'Verify'}
             </button>
           </div>
@@ -124,13 +126,5 @@ function VerifyContent() {
         )}
       </main>
     </div>
-  );
-}
-
-export default function VerifyPage() {
-  return (
-    <Suspense fallback={<div className="p-10 text-center text-[#0F4C81]">Loading verifier...</div>}>
-      <VerifyContent />
-    </Suspense>
   );
 }

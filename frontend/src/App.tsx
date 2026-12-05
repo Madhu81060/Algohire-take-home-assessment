@@ -1,7 +1,4 @@
-'use client';
-
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import {
   Shield,
   Clock,
@@ -20,12 +17,34 @@ import {
   DepartmentConsole,
   HelpdeskConsole,
 } from '@/components/OperationsRoles';
+import { VerifyView } from '@/components/VerifyView';
 
-export default function HomePage() {
+function readRoute() {
+  const path = window.location.pathname;
+  const params = new URLSearchParams(window.location.search);
+  return {
+    isVerify: path === '/verify',
+    token: params.get('token') || '',
+  };
+}
+
+export default function App() {
+  const [route, setRoute] = useState(readRoute);
   const [demoUsers, setDemoUsers] = useState<DemoUser[]>([]);
   const [session, setSession] = useState<AuthSession | null>(null);
   const [health, setHealth] = useState<{ virtualNow?: string; services?: Record<string, string> }>({});
   const [toast, setToast] = useState<string | null>(null);
+
+  const navigate = (url: string) => {
+    window.history.pushState({}, '', url);
+    setRoute(readRoute());
+  };
+
+  useEffect(() => {
+    const onPop = () => setRoute(readRoute());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -61,6 +80,10 @@ export default function HomePage() {
     return () => clearInterval(id);
   }, []);
 
+  if (route.isVerify) {
+    return <VerifyView initialToken={route.token} onNavigateHome={() => navigate('/')} />;
+  }
+
   const services = health.services || {};
 
   return (
@@ -92,12 +115,12 @@ export default function HomePage() {
                 <span>{health.virtualNow.replace('T', ' ').slice(0, 19)} UTC</span>
               </div>
             )}
-            <Link
-              href="/verify"
+            <button
+              onClick={() => navigate('/verify')}
               className="btn-outline-blue text-xs flex items-center gap-1.5 py-1.5 px-3"
             >
               <QrCode className="w-3.5 h-3.5" /> Public QR Verify
-            </Link>
+            </button>
           </div>
         </div>
 
@@ -132,7 +155,7 @@ export default function HomePage() {
             <Users className="w-4 h-4 text-[#1D4ED8]" /> Demo Role Login:
           </span>
           {demoUsers.map((u) => {
-            const active = session?.user.userId === u.key || session?.user.name === u.name;
+            const active = session?.user.name === u.name;
             return (
               <button
                 key={u.key}
@@ -177,7 +200,7 @@ export default function HomePage() {
             Connecting to ParikshaHub API Gateway...
           </div>
         ) : session.user.role === 'CANDIDATE' ? (
-          <CandidatePortal session={session} onToast={showToast} />
+          <CandidatePortal session={session} onToast={showToast} onVerifyQr={(tok) => navigate(`/verify?token=${encodeURIComponent(tok)}`)} />
         ) : session.user.role === 'ADMIN' ? (
           <AdminConsole session={session} onToast={showToast} onClockChanged={() => void refreshHealth()} />
         ) : session.user.role === 'EXPERT' ? (
@@ -192,7 +215,7 @@ export default function HomePage() {
       </main>
 
       <footer className="bg-white border-t border-blue-100 py-4 text-center text-xs text-slate-500">
-        ParikshaHub · Saptagiri State Recruitment Board · 10 Enforced Invariants · 18 Verified Scenarios
+        ParikshaHub · Saptagiri State Recruitment Board · React + Vite · 10 Enforced Invariants · 18 Verified Scenarios
       </footer>
     </div>
   );
