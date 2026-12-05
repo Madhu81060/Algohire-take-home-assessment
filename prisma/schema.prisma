@@ -1,0 +1,143 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["application_service", "allocation_service", "admitcard_service", "scoring_service", "results_service", "notification_service"]
+}
+
+// Each microservice owns its dedicated PostgreSQL schema.
+// No service ever reads or writes another service's schema.
+
+model CandidateApplication {
+  candidateId      String   @id @map("candidate_id")
+  applicationId    String   @unique @map("application_id")
+  fullName         String   @map("full_name")
+  dateOfBirth      String   @map("date_of_birth")
+  email            String
+  phone            String
+  districtPref1    String   @map("district_pref_1")
+  districtPref2    String   @map("district_pref_2")
+  districtPref3    String   @map("district_pref_3")
+  needsGroundFloor Boolean  @default(false) @map("needs_ground_floor")
+  needsScribe      Boolean  @default(false) @map("needs_scribe")
+  feeWaived        Boolean  @default(false) @map("fee_waived")
+  feeStatus        String   @default("PENDING") @map("fee_status")
+  photoKey         String   @map("photo_key")
+  photoHash        String   @map("photo_hash")
+  photoVersion     Int      @default(1) @map("photo_version")
+  appliedAt        DateTime @map("applied_at")
+
+  @@schema("application_service")
+  @@map("applications")
+}
+
+model FeePayment {
+  paymentId      String   @id @map("payment_id")
+  candidateId    String   @unique @map("candidate_id")
+  amountInr      Int      @map("amount_inr")
+  status         String
+  gatewayRef     String?  @map("gateway_ref")
+  idempotencyKey String   @unique @map("idempotency_key")
+  reconciledBy   String?  @map("reconciled_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  confirmedAt    DateTime? @map("confirmed_at")
+
+  @@schema("application_service")
+  @@map("fee_payments")
+}
+
+model ExamCentre {
+  centreCode         String  @id @map("centre_code")
+  name               String
+  district           String
+  totalSeats         Int     @map("total_seats")
+  groundFloorSeats   Int     @map("ground_floor_seats")
+  scribeRooms        Int     @map("scribe_rooms")
+  cancelled          Boolean @default(false)
+
+  @@schema("allocation_service")
+  @@map("centres")
+}
+
+model SeatAllocation {
+  candidateId    String   @id @map("candidate_id")
+  centreCode     String   @map("centre_code")
+  shift          Int
+  seatNumber     Int      @map("seat_number")
+  isGroundFloor  Boolean  @default(false) @map("is_ground_floor")
+  scribeAssigned Boolean  @default(false) @map("scribe_assigned")
+  allocationRun  String   @map("allocation_run")
+  allocatedAt    DateTime @default(now()) @map("allocated_at")
+
+  @@unique([centreCode, shift, seatNumber])
+  @@schema("allocation_service")
+  @@map("seat_allocations")
+}
+
+model AdmitCard {
+  cardId      String   @id @map("card_id")
+  candidateId String   @map("candidate_id")
+  version     Int
+  status      String   // ACTIVE | REVOKED | SUPERSEDED
+  centreCode  String   @map("centre_code")
+  shift       Int
+  photoHash   String   @map("photo_hash")
+  pdfKey      String   @map("pdf_key")
+  qrToken     String   @unique @map("qr_token")
+  reason      String?
+  issuedAt    DateTime @default(now()) @map("issued_at")
+
+  @@unique([candidateId, version])
+  @@schema("admitcard_service")
+  @@map("admit_cards")
+}
+
+model AnswerSheet {
+  sheetId         String   @id @map("sheet_id")
+  candidateId     String   @unique @map("candidate_id")
+  shift           Int
+  hubId           String   @map("hub_id")
+  batchHash       String   @map("batch_hash")
+  imageKey        String   @map("image_key")
+  imageSha256     String   @map("image_sha256")
+  status          String   // UPLOADED | NEEDS_REVIEW | CORRUPT_DLQ | FLAGGED_ABSENT | SCORED
+  answersJson     String?  @map("answers_json")
+  scoredKeyVer    Int?     @map("scored_key_ver")
+  rawMarks        Float?   @map("raw_marks")
+  wrongCount      Int?     @map("wrong_count")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@schema("scoring_service")
+  @@map("answer_sheets")
+}
+
+model ResultRevision {
+  revisionNumber Int      @id @map("revision_number")
+  keyVersion     Int      @map("key_version")
+  normVersion    Int      @map("norm_version")
+  reason         String
+  publishAt      DateTime @map("publish_at")
+  publishedBy    String   @map("published_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@schema("results_service")
+  @@map("result_revisions")
+}
+
+model NotificationDelivery {
+  deliveryKey    String   @id @map("delivery_key")
+  notificationId String   @map("notification_id")
+  candidateId    String   @map("candidate_id")
+  channel        String   // SMS | WHATSAPP
+  status         String   // PENDING | SENT | DELIVERED | DROPPED | FAILED
+  vendorRef      String?  @map("vendor_ref")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@unique([notificationId, candidateId, channel])
+  @@schema("notification_service")
+  @@map("notification_deliveries")
+}

@@ -1,0 +1,42 @@
+{
+  "name": "parikshahub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ParikshaHub — Saptagiri State Recruitment Board end-to-end exam platform",
+  "scripts": {
+    "build:backend": "tsc -p tsconfig.backend.json",
+    "build:frontend": "npm --prefix frontend run build",
+    "build": "npm run build:backend && npm run build:frontend",
+    "start:local": "tsx scripts/start-local.ts",
+    "seed": "tsx scripts/seed.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit-core.test.ts",
+    "test:property": "vitest run tests/invariants.property.test.ts",
+    "test:scenarios": "vitest run tests/scenarios.test.ts",
+    "scenario": "tsx scripts/scenario-runner.ts",
+    "load-test": "tsx scripts/load-test.ts",
+    "verify:live": "node dist/scripts/verify-all-live.js",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down -v"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.750.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "ioredis": "^5.4.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.10",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}
