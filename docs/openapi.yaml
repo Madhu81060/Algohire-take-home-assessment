@@ -1,0 +1,392 @@
+openapi: 3.1.0
+info:
+  title: ParikshaHub Public, Operational & Recruiting Department API
+  version: 1.0.0
+  description: >
+    Unified API contract exposed via ParikshaHub API Gateway (:4000).
+    Every request accepts and echoes `X-Correlation-Id` for end-to-end tracing across services, queues, and events.
+servers:
+  - url: http://localhost:4000
+    description: Local / Docker Compose API Gateway
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Optional caller correlation ID propagated through all downstream services, events, and worker jobs.
+paths:
+  /api/health:
+    get:
+      summary: Aggregate platform health & live virtual clock
+      responses:
+        "200":
+          description: Service-by-service health map and current virtual clock timestamp
+  /api/clock:
+    get:
+      summary: Read current Virtual Clock time
+      responses:
+        "200":
+          description: Current ISO-8601 system time
+  /api/clock/set:
+    post:
+      summary: Set Virtual Clock to an exact ISO timestamp (or null to resume real time)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                now:
+                  type: ["string", "null"]
+      responses:
+        "200":
+          description: Updated virtual clock
+  /api/clock/advance:
+    post:
+      summary: Advance Virtual Clock by milliseconds
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ms:
+                  type: integer
+                  example: 60000
+      responses:
+        "200":
+          description: Updated virtual clock
+  /api/auth/login:
+    post:
+      summary: Authenticate with a demo key or email and obtain a role-scoped JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                demoKey:
+                  type: string
+                  enum: [admin, candidate1, candidate2, expert, reviewer, department, helpdesk]
+                email:
+                  type: string
+      responses:
+        "200":
+          description: JWT token and authenticated user profile
+  /api/applications:
+    post:
+      summary: Submit a candidate exam application (stores photo in S3/MinIO)
+      responses:
+        "201":
+          description: Application created
+    get:
+      summary: List candidate applications (ADMIN only — Invariant 10)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200":
+          description: Paginated application list
+  /api/applications/{candidateId}:
+    get:
+      summary: Get candidate application & payment status (Own Candidate or ADMIN only — Invariant 10)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Candidate application details }
+        "403": { description: Forbidden by Invariant 10 }
+  /api/applications/{candidateId}/pay:
+    post:
+      summary: Initiate idempotent ₹500 exam fee payment (exact-once per candidate — Invariant 1)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Payment captured or already paid }
+        "202": { description: Gateway timed out; payment marked PENDING_RECONCILIATION }
+  /api/applications/{candidateId}/photo:
+    put:
+      summary: Update candidate photo; immediately revokes old admit card & enqueues Priority-1 reissue (Scenario 5)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Photo updated and urgent reissue enqueued }
+  /api/payments/webhook:
+    post:
+      summary: Idempotent payment gateway callback receiver (Scenario 1)
+      responses:
+        "200": { description: Callback processed or ignored idempotently }
+  /api/centres:
+    get:
+      summary: List all examination centres and per-shift seat occupancy
+      responses:
+        "200": { description: Centres and shift usage }
+    post:
+      summary: Register or update examination centres (ADMIN)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "201": { description: Centres upserted }
+  /api/allocations/run:
+    post:
+      summary: Run deterministic, accessibility-guaranteed seat allocation (Invariants 2 & 3)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Allocation summary and deterministic SHA-256 fingerprint }
+  /api/centres/{centreCode}/cancel:
+    post:
+      summary: Emergency centre cancellation with minimal-disruption reallocation (Scenario 3)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: centreCode
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Counts of moved vs untouched candidates }
+  /api/attendance/sync:
+    post:
+      summary: Ingest offline/late centre attendance records (out-of-order safe — Scenario 15)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Attendance records synced and event emitted }
+  /api/admit-cards/generate-bulk:
+    post:
+      summary: Enqueue Priority-10 bulk admit card generation jobs (Scenario 4)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "202": { description: Bulk generation enqueued }
+  /api/admit-cards/{candidateId}/status:
+    get:
+      summary: Lightweight admit card status & bulk progress read model (Scenario 6)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Current card status, version history, and bulk progress }
+  /api/admit-cards/{candidateId}/pdf:
+    get:
+      summary: Download official Admit Card PDF from S3/MinIO (Invariant 10)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Binary PDF stream
+          content:
+            application/pdf: {}
+  /api/admit-cards/verify:
+    get:
+      summary: Public cryptographic Admit Card QR verification (Invariant 8)
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Valid/Revoked/Superseded verification result without candidate PII }
+  /api/scans/sessions:
+    post:
+      summary: Start or resume a chunked scanning hub upload session with batch deduplication (Scenario 7)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Resumed existing session or detected duplicate completed batch }
+        "201": { description: New upload session created }
+  /api/scans/sessions/{sessionId}/chunks/{chunkIndex}:
+    put:
+      summary: Idempotently upload a sheet chunk for an active scan session
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: chunkIndex
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Chunk stored }
+  /api/scans/sessions/{sessionId}/complete:
+    post:
+      summary: Commit completed scan session, store sheet images in S3, enqueue scoring
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Batch ingested }
+        "409": { description: Missing chunks — resume upload before completing }
+  /api/review-queue:
+    get:
+      summary: View unreadable sheets awaiting human review, corrupt DLQ alerts, and absent-flagged sheets (Scenarios 8, 15, 16)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Review queue & alerts }
+  /api/review-queue/{sheetId}/resolve:
+    post:
+      summary: Submit human-transcribed answers for an unreadable sheet and enqueue for scoring
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: sheetId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Sheet re-queued for scoring }
+  /api/answer-keys:
+    get:
+      summary: List all versioned answer keys
+      responses:
+        "200": { description: Versioned keys per shift }
+    post:
+      summary: Publish provisional or revised answer key (triggers event-driven re-scoring saga — Scenario 10)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "201": { description: Key published and re-scoring jobs enqueued }
+  /api/objections:
+    post:
+      summary: File a ₹100 answer-key objection (Scenario 9)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "201": { description: Objection filed }
+    get:
+      summary: List objections (Candidate sees own; Expert/Admin sees all)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Objections list }
+  /api/objections/{objectionId}/adjudicate:
+    post:
+      summary: Uphold (exact-once ₹100 refund) or Reject an objection (Invariant 1, Scenario 9)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: objectionId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Adjudication & exact-once refund result }
+  /api/normalisation/run:
+    post:
+      summary: Compute versioned shift normalisation (blocked with 409 if any sheet is pending review or unscored — Invariant 6)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "201": { description: Normalisation version computed }
+        "409": { description: Blocked by Invariant 6 gate }
+  /api/results/publish:
+    post:
+      summary: Publish atomic result or numbered revision with reason & scheduled publishAt (Invariants 6, 7)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "201": { description: Result revision emitted to read model and notification service }
+  /api/results/{candidateId}:
+    get:
+      summary: Candidate/Helpdesk/Admin result lookup from decoupled CQRS read model (survives scoring outage — Scenario 12)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Result with mark-change diff, lineage, and revision history }
+        "404": { description: Results not live before announced publication minute }
+  /api/public/results/{candidateId}:
+    get:
+      summary: Public non-PII result lookup for peak result-day traffic (Scenario 12)
+      parameters:
+        - name: candidateId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Public non-PII score, rank, and lineage }
+  /api/merit-list:
+    get:
+      summary: Published merit list (Department users automatically scoped to their own selected candidates)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Merit list and revision hash }
+  /api/selections/verify:
+    get:
+      summary: Public Selection QR verification (superseded revisions show INVALID — Invariant 8)
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Valid/Superseded verification status }
+  /api/admin/merit-list:
+    delete:
+      summary: Delete merit list read projection (for Scenario 18 rebuild test)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Deleted projection & previous SHA-256 hash }
+  /api/admin/merit-list/rebuild:
+    post:
+      summary: Rebuild merit list deterministically from broker event history (Scenario 18)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Rebuilt SHA-256 hash matching published merit list }
+  /api/traces/{correlationId}:
+    get:
+      summary: Retrieve end-to-end distributed trace spans across gateway, services, events, and workers
+      parameters:
+        - name: correlationId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Ordered trace spans }
+  /api/sim/departments/{deptId}/webhook:
+    post:
+      summary: Recruiting Department Webhook Contract (HMAC-SHA256 signed push)
+      parameters:
+        - name: deptId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: X-Pariksha-Signature
+          in: header
+          required: true
+          schema: { type: string }
+        - name: X-Pariksha-Timestamp
+          in: header
+          required: true
+          schema: { type: string }
+        - name: X-Pariksha-Delivery-Id
+          in: header
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Webhook verified & accepted }
+        "401": { description: Invalid HMAC signature }
+        "503": { description: Department endpoint temporarily down (triggers exponential retry) }
