@@ -281,7 +281,7 @@ export function AdminConsole({ session, onToast, onClockChanged }: Props) {
                 disabled={busy}
                 className="btn-outline-blue text-xs flex items-center gap-1.5 border-red-300 text-red-700 hover:bg-red-50"
               >
-                <Trash2 className="w-3.5 h-3.5" /> Delete & <RotateCcw className="w-3.5 h-3.5" /> Rebuild
+                <RotateCcw className="w-3.5 h-3.5" /> Delete &amp; Rebuild Merit List
               </button>
             </div>
             {rebuildProof && (

@@ -34,7 +34,10 @@ export function CandidatePortal({ session, onToast }: Props) {
   const [objReason, setObjReason] = useState('Standard textbook formula yields Option B.');
   const [busy, setBusy] = useState(false);
 
+  const [loading, setLoading] = useState(true);
+
   const loadAll = async () => {
+    setLoading(true);
     const [a, c, r, o, n] = await Promise.all([
       apiFetch<Record<string, unknown>>(`/api/applications/${candidateId}`, { token: session.token }),
       apiFetch<Record<string, unknown>>(`/api/admit-cards/${candidateId}/status`, { token: session.token }),
@@ -44,14 +47,18 @@ export function CandidatePortal({ session, onToast }: Props) {
         token: session.token,
       }),
     ]);
-    if (a.ok) setAppData(a.data);
-    if (c.ok) setAdmitData(c.data);
+    setAppData(a.ok ? a.data : null);
+    setAdmitData(c.ok ? c.data : null);
     setResultData(r.data);
-    if (o.ok) setObjections(o.data.objections || []);
-    if (n.ok) setNotifications(n.data.notifications || []);
+    setObjections(o.ok ? o.data.objections || [] : []);
+    setNotifications(n.ok ? n.data.notifications || [] : []);
+    setLoading(false);
   };
 
   useEffect(() => {
+    setAppData(null);
+    setAdmitData(null);
+    setResultData(null);
     void loadAll();
   }, [candidateId, session.token]);
 
@@ -131,31 +138,33 @@ export function CandidatePortal({ session, onToast }: Props) {
 
   return (
     <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="card-white p-6 bg-gradient-to-r from-[#0F4C81] to-[#1D4ED8] text-white border-none">
+      {/* Top Banner — High-contrast Civic Blue gradient with crisp white typography */}
+      <div className="rounded-2xl shadow-md p-6 bg-gradient-to-r from-[#0F4C81] to-[#1D4ED8] text-white">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider bg-white/15 px-2.5 py-1 rounded-full">
+            <span className="text-xs font-semibold uppercase tracking-wider bg-white/20 text-white px-2.5 py-1 rounded-full">
               Candidate Portal · Strict Invariant 10 Isolation
             </span>
-            <h2 className="text-2xl font-bold mt-2">{String(application.full_name || session.user.name)}</h2>
+            <h2 className="text-2xl font-bold mt-2 text-white">
+              {loading ? session.user.name : String(application.full_name || session.user.name)}
+            </h2>
             <p className="text-blue-100 text-sm mt-0.5">
               Candidate ID: <span className="font-mono font-semibold text-white">{candidateId}</span> · DOB:{' '}
               {String(application.date_of_birth || '—')} · District Prefs:{' '}
-              {[application.district_pref_1, application.district_pref_2, application.district_pref_3].filter(Boolean).join(' → ')}
+              {[application.district_pref_1, application.district_pref_2, application.district_pref_3].filter(Boolean).join(' → ') || '—'}
             </p>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => void loadAll()}
-              className="bg-white/15 hover:bg-white/25 text-white text-sm font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5"
+              className="bg-white/20 hover:bg-white/30 border border-white/30 text-white text-sm font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5"
             >
               <RefreshCw className="w-4 h-4" /> Refresh
             </button>
             <button
               onClick={handlePhotoUpdate}
               disabled={busy}
-              className="bg-white text-[#0F4C81] hover:bg-blue-50 text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5"
+              className="bg-white text-[#0F4C81] hover:bg-blue-50 text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-1.5 shadow-sm"
             >
               <Camera className="w-4 h-4" /> Update Photo (Priority Reissue)
             </button>
@@ -251,12 +260,12 @@ export function CandidatePortal({ session, onToast }: Props) {
                 <div className="text-xs space-y-1 pt-2 border-t border-blue-100">
                   <div className="font-semibold text-slate-500 uppercase">Card Version History (Invariant 8)</div>
                   {cardHistory.map((h) => (
-                    <div key={String(h.cardId)} className="flex items-center justify-between py-1">
-                      <span className="font-mono">
-                        v{String(h.version)} · {String(h.reason)}
+                    <div key={String(h.cardId)} className="flex items-center justify-between gap-2 py-1">
+                      <span className="font-mono text-slate-700">
+                        v{String(h.version)} · {h.status === 'ACTIVE' ? String(h.reason) : `Superseded/Revoked (${String(h.reason)})`}
                       </span>
                       <span
-                        className={`px-2 py-0.5 rounded font-bold ${
+                        className={`shrink-0 px-2 py-0.5 rounded font-bold ${
                           h.status === 'ACTIVE'
                             ? 'bg-emerald-50 text-emerald-700'
                             : 'bg-red-50 text-red-700 line-through'

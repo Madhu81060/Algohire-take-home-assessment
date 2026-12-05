@@ -81,8 +81,16 @@ export function ExpertConsole({ session, onToast }: RoleProps) {
                   </span>
                 </div>
                 <p className="text-xs text-slate-600">{String(k.reason || '')}</p>
-                <div className="text-xs font-mono text-slate-700 pt-1">
-                  Questions: {qs.length} · Multi-correct: {multiCount} · Dropped (+1 all): {droppedCount}
+                <div className="flex flex-wrap gap-1.5 pt-1 text-[11px] font-mono text-slate-700">
+                  <span className="whitespace-nowrap bg-white border border-blue-100 px-2 py-0.5 rounded">
+                    Questions: <strong>{qs.length}</strong>
+                  </span>
+                  <span className="whitespace-nowrap bg-white border border-blue-100 px-2 py-0.5 rounded">
+                    Multi-correct: <strong>{multiCount}</strong>
+                  </span>
+                  <span className="whitespace-nowrap bg-white border border-blue-100 px-2 py-0.5 rounded">
+                    Dropped (+1 all): <strong>{droppedCount}</strong>
+                  </span>
                 </div>
               </div>
             );
@@ -95,35 +103,46 @@ export function ExpertConsole({ session, onToast }: RoleProps) {
           <Scale className="w-5 h-5 text-[#1D4ED8]" /> Objection Adjudication Queue (Exact-Once ₹100 Refund)
         </h3>
         <div className="space-y-2">
-          {objections.map((o) => (
-            <div key={String(o.objection_id)} className="p-4 rounded-xl bg-blue-50/40 border border-blue-100 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-sm">
-                <div className="font-bold text-[#0F4C81]">
-                  {String(o.candidate_id)} · Shift {String(o.shift)} Q{String(o.q_no)} (Claimed {String(o.claimed_option)})
+          {objections.map((o) => {
+            const resolved = o.status === 'UPHELD' || o.status === 'REJECTED';
+            return (
+              <div key={String(o.objection_id)} className="p-4 rounded-xl bg-blue-50/40 border border-blue-100 flex flex-wrap items-center justify-between gap-3">
+                <div className="text-sm">
+                  <div className="font-bold text-[#0F4C81]">
+                    {String(o.candidate_id)} · Shift {String(o.shift)} Q{String(o.q_no)} (Claimed {String(o.claimed_option)})
+                  </div>
+                  <p className="text-xs text-slate-600">{String(o.rationale)}</p>
                 </div>
-                <p className="text-xs text-slate-600">{String(o.rationale)}</p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className={`text-xs font-bold px-2.5 py-1 rounded border ${
+                      o.status === 'UPHELD'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : o.status === 'REJECTED'
+                          ? 'bg-slate-100 text-slate-600 border-slate-200'
+                          : 'bg-white text-[#0F4C81] border-blue-200'
+                    }`}
+                  >
+                    {String(o.status)} {o.refund_status === 'REFUNDED' ? `· Refunded ₹100 (${String(o.refund_count)}x)` : ''}
+                  </span>
+                  <button
+                    onClick={() => adjudicate(String(o.objection_id), 'UPHELD')}
+                    disabled={busy || resolved}
+                    className="btn-blue text-xs py-1.5 px-3"
+                  >
+                    Uphold &amp; Refund ₹100
+                  </button>
+                  <button
+                    onClick={() => adjudicate(String(o.objection_id), 'REJECTED')}
+                    disabled={busy || resolved}
+                    className="btn-outline-blue text-xs py-1.5 px-3"
+                  >
+                    Reject
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold px-2.5 py-1 rounded bg-white border border-blue-200">
-                  {String(o.status)} {o.refund_status === 'REFUNDED' ? `· Refunded (${String(o.refund_count)}x)` : ''}
-                </span>
-                <button
-                  onClick={() => adjudicate(String(o.objection_id), 'UPHELD')}
-                  disabled={busy}
-                  className="btn-blue text-xs py-1.5 px-3"
-                >
-                  Uphold & Refund ₹100
-                </button>
-                <button
-                  onClick={() => adjudicate(String(o.objection_id), 'REJECTED')}
-                  disabled={busy}
-                  className="btn-outline-blue text-xs py-1.5 px-3"
-                >
-                  Reject
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

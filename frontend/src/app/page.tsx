@@ -118,7 +118,8 @@ export default function HomePage() {
               ))}
             </div>
             <span className="text-blue-200 hidden md:inline">
-              Read Model (`results-service`) stays UP even if `scoring-service` stops
+              Read Model <code className="bg-white/15 px-1.5 py-0.5 rounded text-white">results-service</code> stays UP even if{' '}
+              <code className="bg-white/15 px-1.5 py-0.5 rounded text-white">scoring-service</code> stops
             </span>
           </div>
         </div>
@@ -150,12 +151,21 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Toast Notification */}
+      {/* Floating Non-Occluding Toast Notification */}
       {toast && (
-        <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-4">
-          <div className="bg-[#EFF6FF] border border-[#93C5FD] text-[#0F4C81] px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2 shadow-sm">
-            <Sparkles className="w-4 h-4 text-[#1D4ED8] shrink-0" />
-            <span>{toast}</span>
+        <div className="fixed bottom-5 right-5 z-50 max-w-md">
+          <div className="bg-white border-2 border-[#1D4ED8] text-[#0F4C81] px-4 py-3 rounded-xl text-sm font-medium flex items-center justify-between gap-3 shadow-lg">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#1D4ED8] shrink-0" />
+              <span>{toast}</span>
+            </div>
+            <button
+              onClick={() => setToast(null)}
+              className="text-xs font-bold text-slate-400 hover:text-[#0F4C81] px-1"
+              aria-label="Dismiss notification"
+            >
+              ✕
+            </button>
           </div>
         </div>
       )}
