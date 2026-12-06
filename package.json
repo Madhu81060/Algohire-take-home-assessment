@@ -7,6 +7,7 @@
     "build:backend": "tsc -p tsconfig.backend.json",
     "build:frontend": "npm --prefix frontend run build",
     "build": "npm run build:backend && npm --prefix frontend ci --include=dev && npm run build:frontend",
+    "start": "node dist/scripts/start-render.js",
     "start:local": "tsx scripts/start-local.ts",
     "seed": "tsx scripts/seed.ts",
     "test": "vitest run",
