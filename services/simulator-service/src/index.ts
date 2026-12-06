@@ -346,6 +346,7 @@ app.get('/sim/departments/deliveries', (req, res) => {
   res.json({ downDepartments: config.downDepartments, deliveries: list });
 });
 
-app.listen(PORT, () => {
-  console.log(`[simulator-service] listening on http://127.0.0.1:${PORT}`);
+const HOST = process.env.BIND_HOST || '0.0.0.0';
+app.listen(PORT, HOST, () => {
+  console.log(`[simulator-service] listening on http://${HOST}:${PORT}`);
 });

@@ -592,8 +592,9 @@ app.post('/admin/reset', async (_req, res) => {
 async function start() {
   await initDb();
   startOutboxRelay(db, 200);
-  app.listen(PORT, () => {
-    console.log(`[application-service] listening on http://127.0.0.1:${PORT}`);
+  const host = process.env.BIND_HOST || '0.0.0.0';
+  app.listen(PORT, host, () => {
+    console.log(`[application-service] listening on http://${host}:${PORT}`);
   });
 }
 

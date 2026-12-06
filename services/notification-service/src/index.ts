@@ -394,8 +394,9 @@ async function start() {
     },
   });
 
-  app.listen(PORT, () => {
-    console.log(`[notification-service] listening on http://127.0.0.1:${PORT}`);
+  const host = process.env.BIND_HOST || '0.0.0.0';
+  app.listen(PORT, host, () => {
+    console.log(`[notification-service] listening on http://${host}:${PORT}`);
   });
 }
 

@@ -197,15 +197,22 @@ app.get('/api/invariants/all', async (_req, res) => {
 
 // Optional same-origin static serving of the React + Vite build (used in single-URL cloud demo deploys like Render/Railway)
 if (process.env.SERVE_FRONTEND_DIST === 'true') {
-  const distDir = path.resolve(process.cwd(), 'frontend', 'dist');
-  if (fs.existsSync(distDir)) {
+  const candidates = [
+    path.resolve(process.cwd(), 'frontend', 'dist'),
+    path.resolve(__dirname, '../../../..', 'frontend', 'dist'),
+  ];
+  const distDir = candidates.find((d) => fs.existsSync(path.join(d, 'index.html')));
+  if (distDir) {
+    console.log(`[api-gateway] serving React + Vite frontend from ${distDir}`);
     app.use(express.static(distDir));
     app.get(/^\/(?!api\/).*/, (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
+  } else {
+    console.warn(`[api-gateway] SERVE_FRONTEND_DIST=true but frontend/dist not found in:`, candidates);
   }
 }
 
-app.listen(PORT, () => {
-  console.log(`[api-gateway] listening on http://127.0.0.1:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`[api-gateway] listening on http://0.0.0.0:${PORT}`);
 });

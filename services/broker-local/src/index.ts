@@ -324,6 +324,7 @@ app.post('/reset', (_req, res) => {
   res.json({ ok: true });
 });
 
-app.listen(PORT, () => {
-  console.log(`[broker-local] listening on http://127.0.0.1:${PORT}`);
+const HOST = process.env.BIND_HOST || '0.0.0.0';
+app.listen(PORT, HOST, () => {
+  console.log(`[broker-local] listening on http://${HOST}:${PORT}`);
 });

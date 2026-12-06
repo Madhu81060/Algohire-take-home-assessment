@@ -22,9 +22,5 @@ COPY frontend ./frontend
 ENV VITE_API_URL=""
 RUN npm --prefix frontend run build && rm -rf frontend/node_modules
 
-# Entrypoint script starts all services in low-memory mode (fits safely inside Render 512MB free tier)
-# and seeds demo data once API Gateway is healthy
-RUN printf '#!/bin/sh\nset -e\nexport SERVE_FRONTEND_DIST=true\nexport LOW_MEMORY_MODE=true\nexport NODE_OPTIONS="--max-old-space-size=48"\nexport STORAGE_DRIVER=local\nexport BROKER_DRIVER=local\nexport OBJECT_STORE_DRIVER=local\nexport PORT=${PORT:-4000}\nexport API_URL="http://127.0.0.1:${PORT}"\nexport PUBLIC_BASE_URL=${RENDER_EXTERNAL_URL:-"http://localhost:${PORT}"}\nnode dist/scripts/start-local.js &\nSUP_PID=$!\n(sleep 5 && node dist/scripts/seed.js || true) &\nwait $SUP_PID\n' > /app/start-demo.sh && chmod +x /app/start-demo.sh
-
 EXPOSE 4000
-CMD ["/app/start-demo.sh"]
+CMD ["node", "dist/scripts/start-render.js"]
