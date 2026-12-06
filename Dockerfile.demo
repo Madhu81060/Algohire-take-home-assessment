@@ -1,5 +1,5 @@
-# Single-container public demo deployment image (Render.com / Railway / Fly.io)
-# Runs all 7 microservices, broker, 5 workers, simulators, auto-seeds demo data,
+# Single-container public demo deployment image (Render.com Free 512MB / Railway / Fly.io)
+# Runs all 7 microservices, broker, 3 workers, simulators, auto-seeds demo data,
 # and serves the React + Vite frontend + /api/* gateway on $PORT.
 FROM node:24-slim
 
@@ -13,17 +13,18 @@ COPY services ./services
 COPY workers ./workers
 COPY scripts ./scripts
 COPY prisma ./prisma
-RUN npm run build:backend
+RUN npm run build:backend && npm prune --omit=dev
 
-# Install & build React + Vite frontend with same-origin API URL ("")
+# Install & build React + Vite frontend with same-origin API URL (""), then remove frontend dev deps
 COPY frontend/package.json frontend/package-lock.json ./frontend/
 RUN npm --prefix frontend ci
 COPY frontend ./frontend
 ENV VITE_API_URL=""
-RUN npm --prefix frontend run build
+RUN npm --prefix frontend run build && rm -rf frontend/node_modules
 
-# Entrypoint script starts all services + seeds demo data once gateway is healthy
-RUN printf '#!/bin/sh\nset -e\nexport SERVE_FRONTEND_DIST=true\nexport STORAGE_DRIVER=local\nexport BROKER_DRIVER=local\nexport OBJECT_STORE_DRIVER=local\nexport PORT=${PORT:-4000}\nexport API_URL="http://127.0.0.1:${PORT}"\nexport PUBLIC_BASE_URL=${RENDER_EXTERNAL_URL:-"http://localhost:${PORT}"}\nnode dist/scripts/start-local.js &\nSUP_PID=$!\n(sleep 4 && node dist/scripts/seed.js || true) &\nwait $SUP_PID\n' > /app/start-demo.sh && chmod +x /app/start-demo.sh
+# Entrypoint script starts all services in low-memory mode (fits safely inside Render 512MB free tier)
+# and seeds demo data once API Gateway is healthy
+RUN printf '#!/bin/sh\nset -e\nexport SERVE_FRONTEND_DIST=true\nexport LOW_MEMORY_MODE=true\nexport NODE_OPTIONS="--max-old-space-size=48"\nexport STORAGE_DRIVER=local\nexport BROKER_DRIVER=local\nexport OBJECT_STORE_DRIVER=local\nexport PORT=${PORT:-4000}\nexport API_URL="http://127.0.0.1:${PORT}"\nexport PUBLIC_BASE_URL=${RENDER_EXTERNAL_URL:-"http://localhost:${PORT}"}\nnode dist/scripts/start-local.js &\nSUP_PID=$!\n(sleep 5 && node dist/scripts/seed.js || true) &\nwait $SUP_PID\n' > /app/start-demo.sh && chmod +x /app/start-demo.sh
 
 EXPOSE 4000
 CMD ["/app/start-demo.sh"]

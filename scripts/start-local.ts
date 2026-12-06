@@ -102,12 +102,17 @@ async function waitForHealth(url: string, timeoutMs = 20000): Promise<boolean> {
 async function main() {
   console.log('[supervisor] Starting ParikshaHub distributed platform (local multi-process mode)...');
 
+  const lowMem = process.env.LOW_MEMORY_MODE === 'true';
+  const activeDefs = lowMem
+    ? PROCESS_DEFS.filter((d) => !d.name.endsWith('-2'))
+    : PROCESS_DEFS;
+
   // 1. Start broker first
-  spawnProc(PROCESS_DEFS[0]);
+  spawnProc(activeDefs[0]);
   await waitForHealth('http://127.0.0.1:4099/health');
 
   // 2. Start all microservices & workers
-  for (const def of PROCESS_DEFS.slice(1)) {
+  for (const def of activeDefs.slice(1)) {
     spawnProc(def);
   }
 
