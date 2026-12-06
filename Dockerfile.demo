@@ -7,7 +7,7 @@ WORKDIR /app
 
 # Install backend dependencies & compile TypeScript
 COPY package.json package-lock.json tsconfig.backend.json ./
-RUN npm ci
+RUN npm ci --include=dev
 COPY packages ./packages
 COPY services ./services
 COPY workers ./workers
@@ -17,7 +17,7 @@ RUN npm run build:backend && npm prune --omit=dev
 
 # Install & build React + Vite frontend with same-origin API URL (""), then remove frontend dev deps
 COPY frontend/package.json frontend/package-lock.json ./frontend/
-RUN npm --prefix frontend ci
+RUN npm --prefix frontend ci --include=dev
 COPY frontend ./frontend
 ENV VITE_API_URL=""
 RUN npm --prefix frontend run build && rm -rf frontend/node_modules
